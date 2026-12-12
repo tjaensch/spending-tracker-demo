@@ -1,17 +1,17 @@
 [
  {
   "account_id": "acc_demo_cc",
-  "date": "2026-12-12",
-  "ledger": 6131.52
+  "date": "2026-12-18",
+  "ledger": 5624.06
  },
  {
   "account_id": "acc_demo_chk",
-  "date": "2026-12-12",
-  "ledger": 7990.17
+  "date": "2026-12-18",
+  "ledger": 11180.17
  },
  {
   "account_id": "acc_demo_sav",
-  "date": "2026-12-12",
+  "date": "2026-12-18",
   "ledger": 12431.64
  }
 ]

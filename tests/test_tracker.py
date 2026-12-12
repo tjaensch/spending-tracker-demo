@@ -68,9 +68,13 @@ def test_demo_is_consistent_and_its_scripted_review_is_supported_by_the_facts(tm
     assert analysis.integrity(txns, accts, [], today, []) == []  # card payments match on both sides
     subs = analysis.subscriptions(txns, today)
     fx = facts.compute(txns, subs, [], [], today, demo.FIXTURES["habits"])
-    review = insights.validate(demo.INSIGHTS, fx)
-    assert len(review["unnecessary"]) == len(demo.INSIGHTS["unnecessary"])  # nothing dropped as unsupported
-    assert len(review["category_notes"]) == len(demo.INSIGHTS["category_notes"])
+    scripted = demo.scripted_review(fx)
+    review = insights.validate(scripted, fx)
+    assert len(review["unnecessary"]) == len(scripted["unnecessary"])  # nothing dropped as unsupported
+    assert len(review["category_notes"]) == len(scripted["category_notes"])
+    mtd = -sum(t["amount"] for t in analysis.spending(txns) if t["date"][:7] == today.isoformat()[:7])
+    income = sum(t["amount"] for t in txns if t["category"] == "Income" and t["date"][:7] == today.isoformat()[:7])
+    assert income > mtd  # a friendly demo: the month so far is net positive
 
 
 def test_bofa_csv_import_is_idempotent_and_handles_layouts(tmp_path):

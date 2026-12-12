@@ -2,48 +2,43 @@
  "category_notes": [
   {
    "category": "Dining & Coffee",
-   "note": "Typical month $525.45 and flat (+10%), but the weekday deli lunches ($144.76 a month) are deliberate; the real swing is delivery and date-night dinners."
+   "note": "Typical month $525.45, flat (+10%). The weekday deli lunches ($144.76 a month) are deliberate; the real swing is delivery and date-night dinners."
   },
   {
    "category": "Groceries",
-   "note": "Typical month $699.20, flat (+3%). Trader Joe's is the anchor at $305.70 a month and the monthly Costco run is about $180 a trip."
+   "note": "Typical month $699.20, flat (+3%). Trader Joe's is the anchor at $305.70 a month."
   },
   {
    "category": "Subscriptions & Streaming",
-   "note": "Typical month $101.45, falling (-30%) since Hulu was cancelled; four video and news services remain."
+   "note": "Typical month $101.45, falling (-30%). Down since Hulu was cancelled; video and news services remain."
   },
   {
-   "category": "Shopping",
-   "note": "Typical month $199.73 and falling (-53%); Target and Amazon split it almost evenly."
-  },
-  {
-   "category": "Transportation & Fuel",
-   "note": "Typical month $114.08, falling (-39%); fuel at Shell is the main cost."
+   "category": "Childcare",
+   "note": "Typical month $360.00, flat (-7%). A steady weekly fee, categorized by an override rather than the model."
   }
  ],
- "generated": "2026-12-12",
- "summary": "A typical month costs $4,347.49, of which $2,622.75 is fixed (rent, childcare, insurance, utilities) and only 20% is discretionary. December is running hot because of a one-off $1,349.99 Best Buy purchase and three Osteria Del Mare dinners; outside of those, spending is flat. Dining and streaming are the places where small habits add up.",
+ "generated": "2026-12-18",
+ "summary": "A typical month costs $4,327.49, of which $2,602.75 is fixed (rent, childcare, insurance, utilities) and only 20% is discretionary. Income comfortably covers it. Dining and streaming are where small habits add up.",
  "tips": [
-  "Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 7-8 pair.",
+  "Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 14-15 pair of $48.20.",
   "Pick one streaming service per month instead of keeping Netflix, Max and Disney Plus running together.",
-  "Treat the Best Buy purchase as a one-off: it is excluded from the typical-month baseline.",
-  "Set a $150 monthly ceiling for sit-down dinners to keep Dining & Coffee near its $525.45 norm."
+  "Treat the $279.99 Best Buy purchase as a one-off: it is excluded from the typical-month baseline."
  ],
  "unnecessary": [
   {
-   "est_monthly_savings": 56.0,
+   "est_monthly_savings": 56.09,
    "merchant": "UBER EATS",
-   "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 7-8. Pickup or cooking would roughly halve it."
+   "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 14-15. Pickup or cooking would roughly halve it."
   },
   {
-   "est_monthly_savings": 50.0,
+   "est_monthly_savings": 67.49,
    "merchant": "LUNA TRATTORIA",
-   "reason": "1.7 visits a month at an average ticket of $80.99, the priciest recurring restaurant; one fewer dinner out per month saves about half."
+   "reason": "1.7 visits a month at an average ticket of $80.99; one fewer dinner out per month saves about half."
   },
   {
    "est_monthly_savings": 25.0,
    "merchant": "NYTIMES DIGITAL",
-   "reason": "$25.00 a month for a news subscription alongside four streaming services; check whether it is still read."
+   "reason": "$25.00 a month for a news subscription alongside several streaming services; check whether it is still read."
   },
   {
    "est_monthly_savings": 16.99,

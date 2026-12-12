@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import categorize, store
 
-DEMO_TODAY = date(2026, 12, 12)
+DEMO_TODAY = date(2026, 12, 18)  # a Friday after both December paychecks, so month-to-date income covers the month's bills
 START = date(2026, 1, 1)
 TRIP = (date(2026, 9, 12), date(2026, 9, 21))  # Lisbon
 
@@ -25,7 +25,6 @@ SUBS = [  # (day of month, description, counterparty, amount(date) -> float, cat
     (17, "NYTIMES DIGITAL", "New York Times", lambda d: 25.00, "Subscriptions & Streaming", None, None),
     (11, "APPLE.COM/BILL", "Apple", lambda d: 2.99, "Electronics & Software", None, None),
     (3, "PLANET FITNESS #1234", "Planet Fitness", lambda d: 24.99, "Health & Fitness", None, None),
-    (5, "BRIGHT STEPS ACADEMY", None, lambda d: 380.00, "Education", None, None),
 ]
 
 FIXTURES = {
@@ -40,39 +39,57 @@ FIXTURES = {
 }
 
 
-INSIGHTS = {
-    "generated": DEMO_TODAY.isoformat(),
-    "summary": (
-        "A typical month costs $4,347.49, of which $2,622.75 is fixed (rent, childcare, insurance, utilities) and only 20% "
-        "is discretionary. December is running hot because of a one-off $1,349.99 Best Buy purchase and three Osteria Del Mare "
-        "dinners; outside of those, spending is flat. Dining and streaming are the places where small habits add up."
-    ),
-    "unnecessary": [
-        {"merchant": "UBER EATS", "est_monthly_savings": 56.0,
-         "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 7-8. Pickup or cooking would roughly halve it."},
-        {"merchant": "LUNA TRATTORIA", "est_monthly_savings": 50.0,
-         "reason": "1.7 visits a month at an average ticket of $80.99, the priciest recurring restaurant; one fewer dinner out per month saves about half."},
-        {"merchant": "NYTIMES DIGITAL", "est_monthly_savings": 25.0,
-         "reason": "$25.00 a month for a news subscription alongside four streaming services; check whether it is still read."},
-        {"merchant": "MAX", "est_monthly_savings": 16.99,
-         "reason": "Overlaps Netflix and Disney Plus; rotate one service at a time instead of paying for all three."},
-        {"merchant": "DISNEY PLUS", "est_monthly_savings": 13.99,
-         "reason": "Third video streaming service at $13.99 a month; pause it between shows."},
-    ],
-    "category_notes": [
-        {"category": "Dining & Coffee", "note": "Typical month $525.45 and flat (+10%), but the weekday deli lunches ($144.76 a month) are deliberate; the real swing is delivery and date-night dinners."},
-        {"category": "Groceries", "note": "Typical month $699.20, flat (+3%). Trader Joe's is the anchor at $305.70 a month and the monthly Costco run is about $180 a trip."},
-        {"category": "Subscriptions & Streaming", "note": "Typical month $101.45, falling (-30%) since Hulu was cancelled; four video and news services remain."},
-        {"category": "Shopping", "note": "Typical month $199.73 and falling (-53%); Target and Amazon split it almost evenly."},
-        {"category": "Transportation & Fuel", "note": "Typical month $114.08, falling (-39%); fuel at Shell is the main cost."},
-    ],
-    "tips": [
-        "Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 7-8 pair.",
-        "Pick one streaming service per month instead of keeping Netflix, Max and Disney Plus running together.",
-        "Treat the Best Buy purchase as a one-off: it is excluded from the typical-month baseline.",
-        "Set a $150 monthly ceiling for sit-down dinners to keep Dining & Coffee near its $525.45 norm.",
-    ],
-}
+BEST_BUY, DUPLICATE = 279.99, 48.20
+TRADER_JOES = "TRADER JOE'S"
+
+
+def scripted_review(fx: dict) -> dict:
+    """Stand-in for the model's review. Every figure is read from the facts, as the real prompt demands."""
+    usd = lambda v: f"${v:,.2f}"  # noqa: E731
+    cats = {c["category"]: c for c in fx["categories"]}
+    mer = {m["merchant"]: m for c in fx["categories"] for m in c.get("top_merchants", [])}
+    subs = {s["merchant"]: s for s in fx["subscriptions"]}
+    rr = fx["run_rate"]
+
+    def note(cat: str, extra: str) -> dict:
+        c = cats[cat]
+        return {"category": cat, "note": f"Typical month {usd(c['typical_month'])}, {c['trend']} ({c['trend_pct']:+d}%). {extra}"}
+
+    def cut(name: str, share: float, reason: str) -> dict:
+        cost = subs[name]["monthly_cost"] if name in subs else mer[name]["monthly_cost"]
+        return {"merchant": name, "est_monthly_savings": round(min(cost * share, cost), 2), "reason": reason}
+
+    eats, luna, deli = mer["UBER EATS"], mer["LUNA TRATTORIA"], mer["CORNER DELI & CAFE"]
+    return {
+        "generated": DEMO_TODAY.isoformat(),
+        "summary": (
+            f"A typical month costs {usd(rr['typical_monthly_spend'])}, of which {usd(rr['fixed'])} is fixed (rent, childcare, insurance, "
+            f"utilities) and only {rr['discretionary_share_pct']}% is discretionary. Income comfortably covers it. "
+            "Dining and streaming are where small habits add up."
+        ),
+        "unnecessary": [
+            cut("UBER EATS", 0.5, f"About {eats['visits_per_month']} orders a month at {usd(eats['avg_ticket'])} each, plus a possible duplicate "
+                                  f"{usd(DUPLICATE)} charge on Dec 14-15. Pickup or cooking would roughly halve it."),
+            cut("LUNA TRATTORIA", 0.5, f"{luna['visits_per_month']} visits a month at an average ticket of {usd(luna['avg_ticket'])}; "
+                                       "one fewer dinner out per month saves about half."),
+            cut("NYTIMES DIGITAL", 1.0, f"{usd(subs['NYTIMES DIGITAL']['monthly_cost'])} a month for a news subscription alongside several "
+                                        "streaming services; check whether it is still read."),
+            cut("MAX", 1.0, "Overlaps Netflix and Disney Plus; rotate one service at a time instead of paying for all three."),
+            cut("DISNEY PLUS", 1.0, f"Third video streaming service at {usd(subs['DISNEY PLUS']['monthly_cost'])} a month; pause it between shows."),
+        ],
+        "category_notes": [
+            note("Dining & Coffee", f"The weekday deli lunches ({usd(deli['monthly_cost'])} a month) are deliberate; "
+                                    "the real swing is delivery and date-night dinners."),
+            note("Groceries", f"Trader Joe's is the anchor at {usd(mer[TRADER_JOES]['monthly_cost'])} a month."),
+            note("Subscriptions & Streaming", "Down since Hulu was cancelled; video and news services remain."),
+            note("Childcare", "A steady weekly fee, categorized by an override rather than the model."),
+        ],
+        "tips": [
+            f"Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 14-15 pair of {usd(DUPLICATE)}.",
+            "Pick one streaming service per month instead of keeping Netflix, Max and Disney Plus running together.",
+            f"Treat the {usd(BEST_BUY)} Best Buy purchase as a one-off: it is excluded from the typical-month baseline.",
+        ],
+    }
 
 
 def _accounts(today: date) -> list[dict]:
@@ -139,6 +156,8 @@ def build(today: date) -> tuple[list[dict], list[dict], dict]:
         for d0, desc, cp, amt, cat, first, last in SUBS:
             if dom == d0 and (first is None or day >= first) and (last is None or day <= last):
                 add(day, desc, -amt(day), cat, "card_payment", card, cp, "entertainment")
+        if wd == 0:  # weekly after-school fee keeps the weekly totals even
+            add(day, "BRIGHT STEPS ACADEMY", -90, "Education", "card_payment", card, None, "education")
         if dom == 20:
             add(day, "ONLINE PAYMENT TO CRD 9013", -round(owed, 2), "Transfers", "payment", chk)
             add(day, "PAYMENT FROM CHK 4821", round(owed, 2) if owed else 0, "Transfers", "payment", card)
@@ -192,11 +211,11 @@ def build(today: date) -> tuple[list[dict], list[dict], dict]:
         d += timedelta(days=1)
 
     # Planted issues in the most recent weeks
-    add(date(2026, 12, 3), "BEST BUY 00001234", -1349.99, "Electronics & Software", cp="Best Buy", hint="electronics")
-    add(date(2026, 12, 7), "UBER EATS", -48.20, "Dining & Coffee", cp="Uber Eats", hint="dining")
-    add(date(2026, 12, 8), "UBER EATS", -48.20, "Dining & Coffee", cp="Uber Eats", hint="dining")
+    add(date(2026, 12, 13), "BEST BUY 00001234", -BEST_BUY, "Electronics & Software", cp="Best Buy", hint="electronics")
+    add(date(2026, 12, 14), "UBER EATS", -DUPLICATE, "Dining & Coffee", cp="Uber Eats", hint="dining")
+    add(date(2026, 12, 15), "UBER EATS", -DUPLICATE, "Dining & Coffee", cp="Uber Eats", hint="dining")
     add(date(2026, 11, 30), "OVERDRAFT FEE", -35, "Fees & Interest", "fee", chk)
-    for dd, amt in ((date(2026, 12, 2), 142.30), (date(2026, 12, 6), 187.65), (date(2026, 12, 10), 164.10)):
+    for dd, amt in ((date(2026, 12, 4), 98.40), (date(2026, 12, 11), 112.75), (date(2026, 12, 17), 104.20)):
         add(dd, "OSTERIA DEL MARE", -amt, "Dining & Coffee", cp=None, hint="dining")
 
     start_chk, start_sav = 2400.0, 5200.0
@@ -212,10 +231,9 @@ def generate(today: date) -> tuple[list[dict], list[dict]]:
     return txns, accts
 
 
-def seed(ddir: Path, cache: dict, insights: dict) -> None:
+def seed(ddir: Path, cache: dict) -> None:
     """Write the scripted stand-ins for what the AI and the user would normally have produced."""
     store.save(ddir / "categories.json", cache)
     store.save(ddir / "overrides.json", FIXTURES["overrides"])
     store.save(ddir / "habits.json", FIXTURES["habits"])
     store.save(ddir / "actions.json", FIXTURES["actions"])
-    store.save(ddir / "insights.json", insights)

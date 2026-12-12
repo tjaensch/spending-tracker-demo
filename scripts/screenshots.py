@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
-DIGEST_DAY = "2026-12-11"  # the Friday before the demo "today"
+DIGEST_DAY = "2026-12-18"  # the demo "today", a Friday
 
 # (file name, CSS selector or None for the first screen)
 SHOTS = [

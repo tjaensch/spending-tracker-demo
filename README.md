@@ -35,11 +35,11 @@ The design rule: **code owns every number, the model owns judgment and wording.*
 git clone https://github.com/tjaensch/spending-tracker-demo.git && cd spending-tracker-demo
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt pytest
 python -m tracker demo --dir /tmp/spending-demo      # synthetic data -> /tmp/spending-demo/out/dashboard.html
-python -m tracker.digest --dry-run --today 2026-12-11 # the weekly email, printed (and out/digest.html)
+python -m tracker.digest --dry-run --today 2026-12-18 # the weekly email, printed (and out/digest.html)
 python -m pytest -q
 ```
 
-Without an LLM configured the demo uses a **scripted stand-in** for the AI review ([`INSIGHTS`](tracker/demo.py) in `demo.py`), written by hand against the synthetic facts and validated by the same code that checks real model output. Categories are seeded the same way. With a real token the live run asks your Copilot subscription instead.
+Without an LLM configured the demo uses a **scripted stand-in** for the AI review ([`scripted_review`](tracker/demo.py) in `demo.py`), which fills in figures read from the computed facts and is validated by the same code that checks real model output. Categories are seeded the same way. With a real token the live run asks your Copilot subscription instead.
 
 ## Tour of the dashboard
 

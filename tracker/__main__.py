@@ -102,7 +102,7 @@ def fetch_plaid(txns: list[dict], accounts: list[dict], ddir: Path) -> tuple[lis
     return list(by_id.values()), sorted(acct_by_id.values(), key=lambda a: a["name"] or ""), errors
 
 
-def process(txns: list[dict], accounts: list[dict], today: date, ddir: Path, rdir: Path, odir: Path) -> None:
+def process(txns: list[dict], accounts: list[dict], today: date, ddir: Path, rdir: Path, odir: Path, scripted_review=None) -> None:
     cache = store.load(ddir / "categories.json", {})
     overrides = store.load(ddir / "overrides.json", {})
     txns = categorize.apply(txns, cache, overrides)
@@ -116,7 +116,10 @@ def process(txns: list[dict], accounts: list[dict], today: date, ddir: Path, rdi
     fx = facts.compute(txns, subs, gaps, integrity, today, habits)
     anomalies = analysis.detect(txns, today, subs, set(fx["unreliable_months"]))
     saved_actions = store.load(ddir / "actions.json", [])
-    review = insights.review(fx, today, anomalies, actions_mod.decided(saved_actions), habits) or store.load(ddir / "insights.json", {})
+    review = insights.review(fx, today, anomalies, actions_mod.decided(saved_actions), habits)
+    if not review and scripted_review:  # offline demo: scripted stand-in for the model
+        review = insights.validate(scripted_review(fx), fx) | {"generated": today.isoformat()}
+    review = review or store.load(ddir / "insights.json", {})
     new_actions = actions_mod.update(saved_actions, review.get("unnecessary", []), insights.monthly_costs(fx), txns, today, habits)
     store.save(ddir / "actions.json", new_actions)
     action_view = actions_mod.summarize(new_actions, txns, today, set(fx["unreliable_months"]))
@@ -163,8 +166,8 @@ def cmd_demo(args) -> int:
     txns, accounts, cache = demo.build(today)
     os.environ.pop("GITHUB_TOKEN", None)
     os.environ.pop("GITHUB_MODELS_TOKEN", None)
-    demo.seed(base / "data", cache, demo.INSIGHTS)
-    process(txns, accounts, today, base / "data", base / "reports", base / "out")
+    demo.seed(base / "data", cache)
+    process(txns, accounts, today, base / "data", base / "reports", base / "out", scripted_review=demo.scripted_review)
     print(f"[demo] open {base / 'out' / 'dashboard.html'}")
     return 0
 
