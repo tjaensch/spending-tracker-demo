@@ -40,6 +40,30 @@ FIXTURES = {
 
 
 BEST_BUY, DUPLICATE = 279.99, 48.20
+
+# Share of "normal" discretionary activity per month: lean January, summer outings, holiday season.
+LEVEL = {1: 0.8, 2: 0.9, 3: 1.0, 4: 1.1, 5: 1.15, 6: 1.0, 7: 1.3, 8: 0.9, 9: 0.9, 10: 0.85, 11: 1.25, 12: 1.0}
+
+# Irregular purchases that make some months visibly heavier than others.
+ONE_OFFS = [
+    (date(2026, 2, 14), "THE CAPITAL GRILLE", 186.40, "Dining & Coffee", None, "dining"),
+    (date(2026, 2, 22), "MIDAS AUTO SERVICE", 642.18, "Transportation & Fuel", "Midas", "transport"),
+    (date(2026, 3, 14), "TURBOTAX ONLINE", 89.99, "Taxes", "TurboTax", "tax"),
+    (date(2026, 4, 17), "IRS USATAXPYMT", 812.00, "Taxes", None, "tax"),
+    (date(2026, 5, 9), "HOME DEPOT #6821", 318.55, "Home & Garden", "Home Depot", "home"),
+    (date(2026, 5, 23), "AIRBNB * HM4XQ2", 468.00, "Travel", "Airbnb", "accommodation"),
+    (date(2026, 6, 13), "AQUA DENTAL ASSOCIATES", 285.00, "Health & Fitness", None, "health"),
+    (date(2026, 7, 3), "IKEA US 0412", 524.30, "Home & Garden", "Ikea", "home"),
+    (date(2026, 10, 17), "APPLE STORE R123", 199.00, "Electronics & Software", "Apple Store", "electronics"),
+    (date(2026, 11, 2), "UNITED AIRLINES", 412.30, "Travel", "United Airlines", "transportation"),
+    (date(2026, 11, 27), "AMAZON MKTPLACE PMTS", 238.77, "Shopping", "Amazon", "shopping"),
+    (date(2026, 11, 27), "TARGET 00012345", 164.20, "Shopping", "Target", "shopping"),
+    (date(2026, 11, 28), "OLD NAVY #2231", 142.95, "Shopping", None, "shopping"),
+    (date(2026, 12, 9), "ETSY.COM", 84.50, "Shopping", "Etsy", "shopping"),
+    (date(2026, 12, 14), "LEGO STORE #0214", 129.99, "Shopping", None, "shopping"),
+    (date(2026, 12, 15), "AMAZON MKTPLACE PMTS", 214.58, "Shopping", "Amazon", "shopping"),
+    (date(2026, 12, 16), "WILLIAMS SONOMA #112", 96.30, "Shopping", None, "shopping"),
+]
 TRADER_JOES = "TRADER JOE'S"
 
 
@@ -134,11 +158,14 @@ def build(today: date) -> tuple[list[dict], list[dict], dict]:
         wd, dom, month = day.weekday(), day.day, day.month
         trend = (month - 1) / 11  # Uber Eats orders creep up through the year
         away = in_trip(day)
+        k = LEVEL[month]
 
         if dom == 1:
             add(day, "ZELLE PAYMENT TO MAPLE PROPERTY MGMT", -1850, "Housing & Rent", "zelle", chk, "Maple Property Mgmt", "loan")
         if dom in (1, 15):
             add(day, "NORTHWIND LABS PAYROLL", 3150, "Income", "ach", chk, "Northwind Labs", "income")
+        if (month, dom) == (3, 20):
+            add(day, "NORTHWIND LABS BONUS", 2400, "Income", "ach", chk, "Northwind Labs", "income")
         if dom == 2:
             add(day, "TRANSFER TO SAV 7733", -600, "Transfers", "transfer", chk)
             add(day, "TRANSFER FROM CHK 4821", 600, "Transfers", "transfer", sav)
@@ -171,29 +198,32 @@ def build(today: date) -> tuple[list[dict], list[dict], dict]:
                 add(day, "COSTCO WHSE #0421", -rnd.uniform(150, 230), "Groceries", cp="Costco", hint="groceries")
             if wd < 5 and rnd.random() < 0.55:
                 add(day, "CORNER DELI & CAFE", -rnd.uniform(11, 15), "Dining & Coffee", hint="dining")
-            if rnd.random() < 0.28:
+            if rnd.random() < 0.28 * k:
                 add(day, rnd.choice(["STARBUCKS STORE 8821", "BLUE BOTTLE COFFEE"]), -rnd.uniform(5, 9), "Dining & Coffee", hint="dining")
-            if rnd.random() < 0.15:
+            if rnd.random() < 0.15 * k:
                 add(day, rnd.choice(["CHIPOTLE 2231", "SWEETGREEN", "SHAKE SHACK"]), -rnd.uniform(14, 32), "Dining & Coffee", hint="dining")
-            if wd in (4, 5) and rnd.random() < 0.3:
+            if wd in (4, 5) and rnd.random() < 0.3 * k:
                 add(day, "LUNA TRATTORIA", -rnd.uniform(62, 110), "Dining & Coffee", hint="dining")
-            if rnd.random() < 0.03 + 0.12 * trend:
+            if rnd.random() < (0.03 + 0.12 * trend) * k:
                 add(day, "UBER EATS", -rnd.uniform(22, 41), "Dining & Coffee", cp="Uber Eats", hint="dining")
             if rnd.random() < 0.07:
                 add(day, "SHELL OIL 57444", -rnd.uniform(35, 60), "Transportation & Fuel", cp="Shell", hint="fuel")
-            if rnd.random() < 0.10:
+            if rnd.random() < 0.10 * k:
                 add(day, "AMAZON MKTPLACE PMTS", -rnd.uniform(12, 70), "Shopping", cp="Amazon", hint="shopping")
-            if rnd.random() < 0.05:
+            if rnd.random() < 0.05 * k:
                 add(day, "TARGET 00012345", -rnd.uniform(20, 90), "Shopping", cp="Target", hint="shopping")
             if rnd.random() < 0.04:
                 add(day, "CVS/PHARMACY #10234", -rnd.uniform(8, 35), "Health & Fitness", cp="CVS", hint="health")
-            if rnd.random() < 0.05:
+            if rnd.random() < 0.05 * k:
                 add(day, "UBER TRIP", -rnd.uniform(12, 30), "Transportation & Fuel", cp="Uber", hint="transport")
-            if rnd.random() < 0.03:
+            if rnd.random() < 0.03 * k:
                 add(day, "AMC THEATRES 0829", -rnd.uniform(18, 40), "Entertainment", cp="AMC Theatres", hint="entertainment")
             if rnd.random() < 0.015:
                 add(day, "ATM WITHDRAWAL MAPLE FEDERAL", -60, "Cash & ATM", "atm", chk)
         day += timedelta(days=1)
+
+    for day, desc, amt, cat, cp, hint in ONE_OFFS:
+        add(day, desc, -amt, cat, "card_payment", card, cp, hint)
 
     # Lisbon trip: flights and hotel are booked earlier, local purchases carry a foreign transaction fee.
     add(date(2026, 8, 20), "TAP AIR PORTUGAL", -742.10, "Travel", cp="TAP Air Portugal", hint="transportation")

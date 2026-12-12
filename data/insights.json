@@ -2,11 +2,11 @@
  "category_notes": [
   {
    "category": "Dining & Coffee",
-   "note": "Typical month $525.45, flat (+10%). The weekday deli lunches ($144.76 a month) are deliberate; the real swing is delivery and date-night dinners."
+   "note": "Typical month $567.99, flat (+1%). The weekday deli lunches ($162.68 a month) are deliberate; the real swing is delivery and date-night dinners."
   },
   {
    "category": "Groceries",
-   "note": "Typical month $699.20, flat (+3%). Trader Joe's is the anchor at $305.70 a month."
+   "note": "Typical month $750.89, flat (-8%). Trader Joe's is the anchor at $331.25 a month."
   },
   {
    "category": "Subscriptions & Streaming",
@@ -18,7 +18,7 @@
   }
  ],
  "generated": "2026-12-18",
- "summary": "A typical month costs $4,327.49, of which $2,602.75 is fixed (rent, childcare, insurance, utilities) and only 20% is discretionary. Income comfortably covers it. Dining and streaming are where small habits add up.",
+ "summary": "A typical month costs $4,424.86, of which $2,618.74 is fixed (rent, childcare, insurance, utilities) and only 20% is discretionary. Income comfortably covers it. Dining and streaming are where small habits add up.",
  "tips": [
   "Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 14-15 pair of $48.20.",
   "Pick one streaming service per month instead of keeping Netflix, Max and Disney Plus running together.",
@@ -26,14 +26,14 @@
  ],
  "unnecessary": [
   {
-   "est_monthly_savings": 56.09,
+   "est_monthly_savings": 38.08,
    "merchant": "UBER EATS",
-   "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 14-15. Pickup or cooking would roughly halve it."
+   "reason": "About 2.5 orders a month at $30.46 each, plus a possible duplicate $48.20 charge on Dec 14-15. Pickup or cooking would roughly halve it."
   },
   {
-   "est_monthly_savings": 67.49,
+   "est_monthly_savings": 95.42,
    "merchant": "LUNA TRATTORIA",
-   "reason": "1.7 visits a month at an average ticket of $80.99; one fewer dinner out per month saves about half."
+   "reason": "2.3 visits a month at an average ticket of $81.79; one fewer dinner out per month saves about half."
   },
   {
    "est_monthly_savings": 25.0,

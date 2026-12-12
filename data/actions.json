@@ -1,21 +1,21 @@
 [
  {
-  "baseline_monthly": 134.98,
+  "baseline_monthly": 190.85,
   "created": "2026-12-18",
-  "est_monthly_savings": 67.49,
+  "est_monthly_savings": 95.42,
   "merchant": "LUNA TRATTORIA",
   "note": "",
-  "reason": "1.7 visits a month at an average ticket of $80.99; one fewer dinner out per month saves about half.",
+  "reason": "2.3 visits a month at an average ticket of $81.79; one fewer dinner out per month saves about half.",
   "since": null,
   "status": "open"
  },
  {
-  "baseline_monthly": 112.17,
+  "baseline_monthly": 76.15,
   "created": "2026-12-18",
-  "est_monthly_savings": 56.09,
+  "est_monthly_savings": 38.08,
   "merchant": "UBER EATS",
   "note": "",
-  "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 14-15. Pickup or cooking would roughly halve it.",
+  "reason": "About 2.5 orders a month at $30.46 each, plus a possible duplicate $48.20 charge on Dec 14-15. Pickup or cooking would roughly halve it.",
   "since": null,
   "status": "open"
  },

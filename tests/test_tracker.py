@@ -75,6 +75,10 @@ def test_demo_is_consistent_and_its_scripted_review_is_supported_by_the_facts(tm
     mtd = -sum(t["amount"] for t in analysis.spending(txns) if t["date"][:7] == today.isoformat()[:7])
     income = sum(t["amount"] for t in txns if t["category"] == "Income" and t["date"][:7] == today.isoformat()[:7])
     assert income > mtd  # a friendly demo: the month so far is net positive
+    assert any(o["merchant"] == "BEST BUY" for o in fx["one_offs"])  # the scripted tip about it relies on this
+    totals = analysis.monthly_by_category(txns)
+    months = [sum(v.values()) for m, v in sorted(totals.items())[:-1]]
+    assert max(months) / min(months) > 1.3  # months differ visibly, like a real year
 
 
 def test_bofa_csv_import_is_idempotent_and_handles_layouts(tmp_path):
