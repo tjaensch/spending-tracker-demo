@@ -1,0 +1,144 @@
+name: Weekly refresh
+
+on:
+  schedule:
+    # Fridays only (other days: run on demand via workflow_dispatch).
+    # Friday 7pm Eastern for the weekly digest (UTC has no DST, so the early attempts cover both EST and EDT).
+    # Off-the-hour minutes and many attempts because GitHub drops/delays scheduled runs. The digest step sends on the first
+    # attempt inside Friday 7pm-Saturday noon Eastern; the once-per-week guard prevents a second email.
+    - cron: "7 23 * * 5"
+    - cron: "37 23 * * 5"
+    - cron: "7 0 * * 6"
+    - cron: "37 0 * * 6"
+    - cron: "7 1 * * 6"
+    - cron: "37 1 * * 6"
+    - cron: "23 3 * * 6"
+    - cron: "23 6 * * 6"
+    - cron: "23 10 * * 6"
+    - cron: "23 14 * * 6"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Mark an action: part of the merchant name (see the Action list)"
+        type: string
+        default: ""
+      status:
+        description: "Status for that action"
+        type: choice
+        options: [cancelled, reduced, kept, open]
+        default: cancelled
+      note:
+        description: "Optional note"
+        type: string
+        default: ""
+      habit:
+        description: "Add a deliberate habit: part of a merchant name (never suggested for cutting)"
+        type: string
+        default: ""
+      habit_note:
+        description: "Optional note for the habit"
+        type: string
+        default: ""
+      send_digest:
+        description: "Send the weekly digest email now"
+        type: boolean
+        default: false
+      no_fetch:
+        description: "Skip the bank fetch (re-analyze stored data only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write # digest fallback when no email credentials are set
+  models: read # GitHub Models (free tier) for categorization + insights
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Opt-in: the demo repo ships with synthetic data, so the Friday cron only runs once you set the repo variable
+    # ENABLE_SCHEDULE=true (Settings -> Secrets and variables -> Actions -> Variables). Manual runs always work.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_SCHEDULE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # AI categorization/review runs on your Copilot subscription (needs the COPILOT_GITHUB_TOKEN secret).
+      - name: Install Copilot CLI
+        run: npm install -g @github/copilot
+
+      - name: Mark action
+        if: ${{ inputs.action != '' }}
+        env:
+          ACTION: ${{ inputs.action }}
+          STATUS: ${{ inputs.status }}
+          NOTE: ${{ inputs.note }}
+        run: python -m tracker.actions mark "$ACTION" "$STATUS" --note "$NOTE"
+
+      - name: Add deliberate habit
+        if: ${{ inputs.habit != '' }}
+        env:
+          HABIT: ${{ inputs.habit }}
+          HABIT_NOTE: ${{ inputs.habit_note }}
+        run: python -m tracker.habits add "$HABIT" --note "$HABIT_NOTE"
+
+      - name: Fetch, categorize, analyze, render
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          PLAID_CLIENT_ID: ${{ secrets.PLAID_CLIENT_ID }}
+          PLAID_SECRET: ${{ secrets.PLAID_SECRET }}
+          PLAID_ACCESS_TOKENS: ${{ secrets.PLAID_ACCESS_TOKENS }}
+          TELLER_ACCESS_TOKENS: ${{ secrets.TELLER_ACCESS_TOKENS }}
+          TELLER_CERT: ${{ secrets.TELLER_CERT }}
+          TELLER_KEY: ${{ secrets.TELLER_KEY }}
+          NO_FETCH: ${{ inputs.no_fetch }}
+        run: |
+          if [ "$NO_FETCH" = "true" ]; then python -m tracker run --no-fetch; else python -m tracker run; fi
+
+      - name: Weekly digest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+          FORCE: ${{ inputs.send_digest }}
+        run: |
+          if [ "$FORCE" = "true" ]; then python -m tracker.digest --force; else python -m tracker.digest --send; fi
+
+      - name: Upload dashboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard
+          path: out/dashboard.html
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Commit updated data and report
+        if: always()
+        run: |
+          git config user.name "spending-tracker[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data reports imports
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "chore: weekly refresh $(date -u +%F)"
+            git pull --rebase -q && git push
+          fi

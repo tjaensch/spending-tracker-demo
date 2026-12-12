@@ -1,0 +1,59 @@
+{
+ "category_notes": [
+  {
+   "category": "Dining & Coffee",
+   "note": "Typical month $525.45 and flat (+10%), but the weekday deli lunches ($144.76 a month) are deliberate; the real swing is delivery and date-night dinners."
+  },
+  {
+   "category": "Groceries",
+   "note": "Typical month $699.20, flat (+3%). Trader Joe's is the anchor at $305.70 a month and the monthly Costco run is about $180 a trip."
+  },
+  {
+   "category": "Subscriptions & Streaming",
+   "note": "Typical month $101.45, falling (-30%) since Hulu was cancelled; four video and news services remain."
+  },
+  {
+   "category": "Shopping",
+   "note": "Typical month $199.73 and falling (-53%); Target and Amazon split it almost evenly."
+  },
+  {
+   "category": "Transportation & Fuel",
+   "note": "Typical month $114.08, falling (-39%); fuel at Shell is the main cost."
+  }
+ ],
+ "generated": "2026-12-12",
+ "summary": "A typical month costs $4,347.49, of which $2,622.75 is fixed (rent, childcare, insurance, utilities) and only 20% is discretionary. December is running hot because of a one-off $1,349.99 Best Buy purchase and three Osteria Del Mare dinners; outside of those, spending is flat. Dining and streaming are the places where small habits add up.",
+ "tips": [
+  "Order Uber Eats only on days you would not otherwise cook, and check for double charges like the Dec 7-8 pair.",
+  "Pick one streaming service per month instead of keeping Netflix, Max and Disney Plus running together.",
+  "Treat the Best Buy purchase as a one-off: it is excluded from the typical-month baseline.",
+  "Set a $150 monthly ceiling for sit-down dinners to keep Dining & Coffee near its $525.45 norm."
+ ],
+ "unnecessary": [
+  {
+   "est_monthly_savings": 56.0,
+   "merchant": "UBER EATS",
+   "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 7-8. Pickup or cooking would roughly halve it."
+  },
+  {
+   "est_monthly_savings": 50.0,
+   "merchant": "LUNA TRATTORIA",
+   "reason": "1.7 visits a month at an average ticket of $80.99, the priciest recurring restaurant; one fewer dinner out per month saves about half."
+  },
+  {
+   "est_monthly_savings": 25.0,
+   "merchant": "NYTIMES DIGITAL",
+   "reason": "$25.00 a month for a news subscription alongside four streaming services; check whether it is still read."
+  },
+  {
+   "est_monthly_savings": 16.99,
+   "merchant": "MAX",
+   "reason": "Overlaps Netflix and Disney Plus; rotate one service at a time instead of paying for all three."
+  },
+  {
+   "est_monthly_savings": 13.99,
+   "merchant": "DISNEY PLUS",
+   "reason": "Third video streaming service at $13.99 a month; pause it between shows."
+  }
+ ]
+}

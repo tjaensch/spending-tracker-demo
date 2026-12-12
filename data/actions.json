@@ -1,0 +1,72 @@
+[
+ {
+  "baseline_monthly": 112.17,
+  "created": "2026-12-12",
+  "est_monthly_savings": 56.0,
+  "merchant": "UBER EATS",
+  "note": "",
+  "reason": "About 3.7 orders a month at $30.59 each, plus a possible duplicate $48.20 charge on Dec 7-8. Pickup or cooking would roughly halve it.",
+  "since": null,
+  "status": "open"
+ },
+ {
+  "baseline_monthly": 134.98,
+  "created": "2026-12-12",
+  "est_monthly_savings": 50.0,
+  "merchant": "LUNA TRATTORIA",
+  "note": "",
+  "reason": "1.7 visits a month at an average ticket of $80.99, the priciest recurring restaurant; one fewer dinner out per month saves about half.",
+  "since": null,
+  "status": "open"
+ },
+ {
+  "baseline_monthly": 25.0,
+  "created": "2026-12-12",
+  "est_monthly_savings": 25.0,
+  "merchant": "NYTIMES DIGITAL",
+  "note": "",
+  "reason": "$25.00 a month for a news subscription alongside four streaming services; check whether it is still read.",
+  "since": null,
+  "status": "open"
+ },
+ {
+  "baseline_monthly": 16.99,
+  "created": "2026-12-12",
+  "est_monthly_savings": 16.99,
+  "merchant": "MAX",
+  "note": "",
+  "reason": "Overlaps Netflix and Disney Plus; rotate one service at a time instead of paying for all three.",
+  "since": null,
+  "status": "open"
+ },
+ {
+  "baseline_monthly": 13.99,
+  "created": "2026-12-12",
+  "est_monthly_savings": 13.99,
+  "merchant": "DISNEY PLUS",
+  "note": "",
+  "reason": "Third video streaming service at $13.99 a month; pause it between shows.",
+  "since": null,
+  "status": "open"
+ },
+ {
+  "baseline_monthly": 24.99,
+  "created": "2026-08-01",
+  "est_monthly_savings": 24.99,
+  "merchant": "PLANET FITNESS",
+  "note": "goes three times a week",
+  "reason": "Visits are not visible in bank data.",
+  "since": null,
+  "status": "kept"
+ },
+ {
+  "baseline_monthly": 17.99,
+  "created": "2026-08-01",
+  "est_monthly_savings": 17.99,
+  "merchant": "HULU",
+  "note": "cancelled, still have Netflix",
+  "reason": "Overlaps Netflix, Disney Plus and Max.",
+  "since": "2026-08-05",
+  "status": "cancelled"
+ }
+]

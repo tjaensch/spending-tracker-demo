@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spending dashboard</title>
+<script>/*__CHARTJS__*/</script>
+<style>
+  :root {
+    --bg:#f4f6fa; --card:#fff; --text:#1c2333; --muted:#6b7488; --line:#e6e9f0;
+    --accent:#4f6df5; --good:#1aa575; --bad:#e5484d; --warn:#f0a020;
+    --shadow:0 1px 2px rgba(20,30,60,.06),0 4px 16px rgba(20,30,60,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1420; --card:#171d2c; --text:#e8ecf5; --muted:#8e98b0; --line:#252d42; --shadow:0 1px 2px rgba(0,0,0,.4); }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.02em; }
+  h2 { font-size:16px; margin:0 0 14px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .grid { display:grid; gap:16px; }
+  .kpis { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); margin-bottom:16px; }
+  .two { grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); margin-bottom:16px; }
+  @media (max-width:520px) { .two { grid-template-columns:1fr; } }
+  .card { background:var(--card); border-radius:14px; padding:18px 20px; box-shadow:var(--shadow); min-width:0; }
+  .kpi .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .kpi .value { font-size:28px; font-weight:650; letter-spacing:-.02em; margin-top:4px; }
+  .kpi .sub { font-size:13px; margin-top:2px; }
+  .up { color:var(--bad); } .down { color:var(--good); }
+  .chart { position:relative; height:300px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.05em; padding:8px 10px; border-bottom:1px solid var(--line); cursor:pointer; user-select:none; white-space:nowrap; }
+  td:first-child, td:nth-child(2) { white-space:nowrap; }
+  td { padding:9px 10px; border-bottom:1px solid var(--line); }
+  tr:last-child td { border-bottom:0; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .scroll { max-height:460px; overflow:auto; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--accent); white-space:nowrap; }
+  .sev-high { background:color-mix(in srgb,var(--bad) 16%,transparent); color:var(--bad); }
+  .sev-medium { background:color-mix(in srgb,var(--warn) 20%,transparent); color:var(--warn); }
+  .sev-low { background:color-mix(in srgb,var(--muted) 18%,transparent); color:var(--muted); }
+  .insight { border-left:3px solid var(--accent); padding-left:14px; margin-bottom:10px; }
+  ul.tips { margin:8px 0 0; padding-left:20px; }
+  input[type=search] { width:100%; padding:9px 12px; margin-bottom:10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--text); font:inherit; }
+  .in { color:var(--good); }
+  .empty { color:var(--muted); padding:8px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Spending dashboard</h1>
+    <span class="muted" id="gen"></span>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="card" id="pace" style="margin-bottom:16px; display:none"><h2>Month so far <span class="muted" id="paceSub"></span></h2>
+    <div id="paceBar" style="position:relative;height:34px;background:var(--bg);border-radius:8px;margin:14px 0 8px;overflow:hidden"></div>
+    <div class="muted" id="paceNote"></div></div>
+
+  <div class="card" id="gaps" style="margin-bottom:16px; display:none; border-left:4px solid var(--warn)"><h2>⚠️ Possible missing bank data</h2><div class="muted" style="margin-bottom:8px">No transactions were received for these stretches, so spending in those months may be understated.</div><div id="gapsBody"></div></div>
+
+  <div class="card" id="integrity" style="margin-bottom:16px; display:none; border-left:4px solid var(--bad)"><h2>⚠️ Data integrity checks</h2><div class="muted" style="margin-bottom:8px">Independent cross-checks disagree with the bank feed, so some totals may be off.</div><div id="integrityBody"></div></div>
+
+  <div class="card" style="margin-bottom:16px" id="profile"><h2>Spending profile <span class="muted" id="profileSub"></span></h2><div class="scroll" id="profileTbl"></div><div class="muted" id="profileNote" style="margin-top:8px"></div></div>
+
+  <div class="card" style="margin-bottom:16px" id="actions"><h2>Action list <span class="muted" id="actionsSub"></span></h2><div class="scroll" id="actionsTbl"></div><div class="muted" style="margin-top:8px">Mark an action: GitHub → Actions → Weekly refresh → Run workflow → <code>action</code> + <code>status</code> (cancelled / reduced / kept).</div></div>
+
+  <div class="card" id="ai" style="margin-bottom:16px; display:none"><h2>AI review</h2><div id="aiBody"></div></div>
+
+  <div class="grid two">
+    <div class="card"><h2>Monthly spending by category <span class="muted">(* = incomplete data)</span></h2><div class="chart"><canvas id="cMonthly"></canvas></div></div>
+    <div class="card"><h2>This month by category</h2><div class="chart"><canvas id="cDonut"></canvas></div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>Cumulative spend: this month vs last</h2><div class="chart"><canvas id="cCum"></canvas></div></div>
+    <div class="card"><h2>Spending vs income</h2><div class="chart"><canvas id="cIncome"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px"><h2>Unusual or high spending</h2><div class="scroll" id="anomalies"></div></div>
+
+  <div class="card" style="margin-bottom:16px"><h2>Needs review <span class="muted">— could not be classified with certainty; set a category in data/overrides.json</span></h2><div class="scroll" id="review"></div></div>
+
+  <div class="grid two">
+    <div class="card"><h2>Subscriptions &amp; recurring</h2><div class="scroll" id="subs"></div></div>
+    <div class="card"><h2>Top merchants (90 days)</h2><div class="scroll" id="merchants"></div></div>
+  </div>
+
+  <div class="card"><h2>Recent transactions</h2>
+    <input type="search" id="q" placeholder="Filter by merchant, category, account…">
+    <div class="scroll" id="txns"></div>
+  </div>
+</div>
+
+<script>
+const D = __DATA__;
+const usd = (n, d=0) => (n<0?'-':'') + '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PALETTE = ['#4f6df5','#1aa575','#f0a020','#e5484d','#8b5cf6','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6','#6366f1','#eab308','#64748b','#a855f7','#22c55e','#ef4444','#0ea5e9','#d946ef'];
+const css = getComputedStyle(document.documentElement);
+const muted = css.getPropertyValue('--muted').trim(), line = css.getPropertyValue('--line').trim();
+Chart.defaults.color = muted; Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.maintainAspectRatio = false;
+const axis = {grid:{color:line}, border:{display:false}};
+
+document.getElementById('gen').textContent = 'Data through ' + D.generated;
+
+// KPIs
+const k = D.kpis, pace = k.spend_mtd - k.last_month_to_date;
+const kpi = (label, value, sub, cls='') => `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="sub ${cls}">${sub}</div></div>`;
+document.getElementById('kpis').innerHTML =
+  kpi('Spent this month', usd(k.spend_mtd), `${usd(Math.abs(pace))} ${pace>=0?'more':'less'} than same point last month`, pace>=0?'up':'down') +
+  kpi('Last month', usd(k.spend_last_month), `3-month average ${usd(k.avg_3mo)}`) +
+  kpi('Income this month', usd(k.income_mtd), `Last month ${usd(k.income_last_month)}`) +
+  kpi('Net this month', usd(k.income_mtd - k.spend_mtd), 'income − spending', k.income_mtd-k.spend_mtd>=0?'down':'up') +
+  kpi('Recurring / month', usd(D.subscriptions.reduce((a,s)=>a+s.monthly_cost,0)), `${D.subscriptions.length} subscriptions`);
+
+// Month-so-far gauge
+const PC = D.pace;
+if (PC) {
+  const max = Math.max(PC.range_high, PC.typical_month, PC.so_far) * 1.08, pct = v => (v / max * 100).toFixed(2) + '%';
+  document.getElementById('paceBar').innerHTML =
+    `<div style="position:absolute;left:${pct(PC.range_low)};width:calc(${pct(PC.range_high)} - ${pct(PC.range_low)});top:0;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent)" title="likely finish range"></div>` +
+    `<div style="position:absolute;left:0;width:${pct(PC.so_far)};top:9px;bottom:9px;background:var(--accent);border-radius:0 6px 6px 0" title="spent so far"></div>` +
+    `<div style="position:absolute;left:${pct(PC.typical_month)};top:0;bottom:0;width:2px;background:var(--muted)" title="typical month"></div>`;
+  const cls = PC.status === 'above' ? 'up' : PC.status === 'below' ? 'down' : '';
+  document.getElementById('paceSub').innerHTML = `— day ${PC.day} of ${PC.days_in_month}`;
+  document.getElementById('paceNote').innerHTML =
+    `<b>${usd(PC.so_far)}</b> spent so far. Habitual spending is <b class="${cls}">${PC.status}</b> a typical month to date (${PC.vs_typical_pct>0?'+':''}${PC.vs_typical_pct}%). ` +
+    `Likely finish <b>${usd(PC.range_low)}–${usd(PC.range_high)}</b> (shaded); typical month ${usd(PC.typical_month)} (grey line).` +
+    (PC.trip_so_far >= 50 ? ` Includes ${usd(PC.trip_so_far)} of trip spending.` : '') +
+    ` <span class="muted">The range reflects how far past forecasts missed (${PC.backtest_points} months backtested); trips and one-offs can't be predicted.</span>`;
+  document.getElementById('pace').style.display = '';
+}
+
+// Data gaps
+const openGaps = (D.data_gaps||[]).filter(g=>!g.known), knownGaps = (D.data_gaps||[]).filter(g=>g.known);
+if (openGaps.length) {
+  document.getElementById('gapsBody').innerHTML = openGaps.map(g=>`<div>${esc(g.account)}: <b>${g.from}</b> → <b>${g.to}</b> (${g.days} days)</div>`).join('');
+  document.getElementById('gaps').style.display = '';
+}
+if (knownGaps.length) {
+  document.getElementById('gen').innerHTML += '<br>Known data gaps: ' + knownGaps.map(g=>`${esc(g.account)} ${g.from} → ${g.to} (${esc(g.known)})`).join('; ');
+}
+
+if ((D.integrity||[]).length) {
+  document.getElementById('integrityBody').innerHTML = D.integrity.slice(0,25).map(f=>`<div style="margin:4px 0">• ${esc(f.message)}</div>`).join('');
+  document.getElementById('integrity').style.display = '';
+}
+
+// Action list
+const AV = D.action_view || {actions:[]};
+if (AV.actions.length) {
+  document.getElementById('actionsSub').textContent = `— open potential ${usd(AV.potential_monthly)}/mo · achieved ${usd(AV.achieved_monthly)}/mo (${usd(AV.achieved_total)} total)`;
+  const stOrder = {open:0, cancelled:1, reduced:2, kept:3, lapsed:4};
+  table('actionsTbl', [
+    {h:'Merchant', v:a=>a.merchant, f:a=>esc(a.merchant.toLowerCase().replace(/(^|[\s])\S/g,c=>c.toUpperCase()))},
+    {h:'Status', v:a=>stOrder[a.status], f:a=>`<span class="pill ${a.status==='open'?'sev-medium':a.status==='cancelled'||a.status==='reduced'?'':'sev-low'}">${a.status}</span>`},
+    {h:'Est. saving / mo', v:a=>a.est_monthly_savings, f:a=>usd(a.est_monthly_savings,2), num:true},
+    {h:'Realized / mo', v:a=>a.realized_monthly, f:a=>a.measured_months?usd(a.realized_monthly,2):(a.status==='cancelled'||a.status==='reduced'?'measuring':''), num:true},
+    {h:'Why', v:a=>a.reason},
+  ], AV.actions, '');
+} else { document.getElementById('actions').style.display = 'none'; }
+
+// Spending profile
+const PR = D.profile || {};
+if (PR.run_rate) {
+  const r = PR.run_rate;
+  document.getElementById('profileSub').textContent = `— typical month ${usd(r.typical_monthly_spend)}: fixed ${usd(r.fixed)}, essential ${usd(r.essential)}, discretionary ${usd(r.discretionary)} (${r.discretionary_share_pct}%)`;
+  const tr = {rising:'▲', falling:'▼', flat:'■'};
+  table('profileTbl', [
+    {h:'Category', v:c=>c.category, f:c=>`<span class="pill">${esc(c.category)}</span>`},
+    {h:'Type', v:c=>c.tier},
+    {h:'Typical / month', v:c=>c.typical_month, f:c=>usd(c.typical_month), num:true},
+    {h:'Trend', v:c=>c.trend_pct ?? -999, f:c=>c.trend?`<span class="${c.trend==='rising'?'up':c.trend==='falling'?'down':''}">${tr[c.trend]} ${c.trend_pct>0?'+':''}${c.trend_pct}%</span>`:'n/a', num:true},
+    {h:'Visits / month', v:c=>c.visits_per_month ?? 0, num:true},
+    {h:'Avg ticket', v:c=>c.avg_ticket ?? 0, f:c=>c.avg_ticket?usd(c.avg_ticket,2):'', num:true},
+  ], PR.categories, 'Not enough reliable history yet.');
+  const bad = Object.keys(PR.unreliable_months||{}), trips = PR.trips||[];
+  document.getElementById('profileNote').innerHTML =
+    (bad.length ? 'Excluded from baselines (incomplete bank data): ' + bad.join(', ') + '. ' : '') +
+    (trips.length ? 'Trips not counted as habits: ' + trips.map(t=>`${t.from} → ${t.to} (${usd(t.spend)})`).join('; ') + '.' : '');
+} else { document.getElementById('profile').style.display = 'none'; }
+
+// AI review
+const ins = D.insights || {};
+if (ins.summary) {
+  let h = `<p>${esc(ins.summary)}</p>`;
+  (ins.unnecessary||[]).forEach(u => h += `<div class="insight"><b>${esc(u.merchant)}</b> — ${esc(u.reason)} ${u.est_monthly_savings?`<span class="pill">save ~${usd(+u.est_monthly_savings)}/mo</span>`:''}</div>`);
+  (ins.category_notes||[]).forEach(n => h += `<div class="insight"><b>${esc(n.category)}</b> — ${esc(n.note)}</div>`);
+  if ((ins.tips||[]).length) h += '<ul class="tips">' + ins.tips.map(t=>`<li>${esc(t)}</li>`).join('') + '</ul>';
+  document.getElementById('aiBody').innerHTML = h;
+  document.getElementById('ai').style.display = '';
+}
+
+// Charts
+const BAD = new Set(Object.keys((D.profile||{}).unreliable_months||{}));
+const mlabel = m => BAD.has(m) ? m + '*' : m;
+const color = {}; D.categories.forEach((c,i)=>color[c]=PALETTE[i%PALETTE.length]);
+new Chart(cMonthly, {type:'bar', data:{labels:D.months.map(mlabel), datasets:D.categories.map(c=>({label:c, data:D.series[c], backgroundColor:color[c], borderRadius:3}))},
+  options:{scales:{x:{stacked:true,grid:{display:false},border:{display:false}}, y:{stacked:true,...axis,ticks:{callback:v=>usd(v)}}},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${usd(c.parsed.y)}`}}}}});
+const cc = Object.entries(D.current_categories);
+new Chart(cDonut, {type:'doughnut', data:{labels:cc.map(x=>x[0]), datasets:[{data:cc.map(x=>x[1]), backgroundColor:cc.map(x=>color[x[0]]||'#94a3b8'), borderWidth:0}]},
+  options:{cutout:'62%', plugins:{legend:{position:'right',labels:{boxWidth:10,usePointStyle:true}}, tooltip:{callbacks:{label:c=>`${c.label}: ${usd(c.parsed)}`}}}}});
+const dayLabels = Array.from({length:D.cumulative.days},(_,i)=>i+1);
+new Chart(cCum, {type:'line', data:{labels:dayLabels, datasets:[
+  {label:'This month', data:D.cumulative.this_month, borderColor:'#4f6df5', backgroundColor:'#4f6df522', fill:true, tension:.25, pointRadius:0, borderWidth:2.5},
+  {label:'Last month', data:D.cumulative.last_month, borderColor:muted, borderDash:[5,4], tension:.25, pointRadius:0, borderWidth:2}]},
+  options:{interaction:{mode:'index',intersect:false}, scales:{x:{grid:{display:false}}, y:{...axis,ticks:{callback:v=>usd(v)}}},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:10}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${usd(c.parsed.y)}`}}}}});
+new Chart(cIncome, {type:'bar', data:{labels:D.months.map(mlabel), datasets:[
+  {label:'Income', data:D.months.map(m=>D.income[m]), backgroundColor:'#1aa575', borderRadius:4},
+  {label:'Spending', data:D.months.map(m=>D.totals[m]), backgroundColor:'#4f6df5', borderRadius:4}]},
+  options:{scales:{x:{grid:{display:false}}, y:{...axis,ticks:{callback:v=>usd(v)}}},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:10}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${usd(c.parsed.y)}`}}}}});
+
+// Tables
+function table(el, cols, rows, empty) {
+  const root = document.getElementById(el);
+  if (!rows.length) { root.innerHTML = `<div class="empty">${empty}</div>`; return; }
+  let sortKey = null, asc = true;
+  const draw = () => {
+    const data = sortKey===null ? rows : [...rows].sort((a,b)=>{const x=cols[sortKey].v(a), y=cols[sortKey].v(b); return (x>y?1:x<y?-1:0)*(asc?1:-1);});
+    root.innerHTML = '<table><thead><tr>' + cols.map((c,i)=>`<th class="${c.num?'num':''}" data-i="${i}">${c.h}</th>`).join('') + '</tr></thead><tbody>' +
+      data.map(r=>'<tr>'+cols.map(c=>`<td class="${c.num?'num':''}">${c.f?c.f(r):esc(c.v(r))}</td>`).join('')+'</tr>').join('') + '</tbody></table>';
+    root.querySelectorAll('th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i; asc = sortKey===i ? !asc : false; sortKey=i; draw();});
+  };
+  draw();
+}
+const sevOrder = {high:0, medium:1, low:2};
+table('anomalies', [
+  {h:'Severity', v:a=>sevOrder[a.severity], f:a=>`<span class="pill sev-${a.severity}">${a.severity}</span>`},
+  {h:'Date', v:a=>a.date},
+  {h:'What happened', v:a=>a.message},
+  {h:'Category', v:a=>a.category, f:a=>`<span class="pill">${esc(a.category)}</span>`},
+  {h:'Amount', v:a=>a.amount, f:a=>usd(a.amount,2), num:true},
+], D.anomalies, 'Nothing unusual detected. 🎉');
+table('review', [
+  {h:'Merchant', v:r=>r.merchant, f:r=>esc(r.merchant.toLowerCase().replace(/(^|[\s])\S/g,c=>c.toUpperCase()))},
+  {h:'Bank description', v:r=>r.description},
+  {h:'Charges', v:r=>r.count, num:true},
+  {h:'Total', v:r=>r.total, f:r=>usd(r.total,2), num:true},
+  {h:'Last', v:r=>r.last},
+], D.needs_review, 'Everything was classified with certainty.');
+table('subs', [
+  {h:'Merchant', v:s=>s.merchant, f:s=>esc(s.merchant.toLowerCase().replace(/(^|[\s])\S/g,c=>c.toUpperCase()))},
+  {h:'Cadence', v:s=>s.period},
+  {h:'Last charge', v:s=>s.amount, f:s=>`${usd(s.amount,2)} <span class="muted">${s.last_charge}</span>`, num:true},
+  {h:'Per month', v:s=>s.monthly_cost, f:s=>usd(s.monthly_cost,2), num:true},
+], D.subscriptions, 'No recurring charges detected yet.');
+table('merchants', [
+  {h:'Merchant', v:m=>m.merchant, f:m=>esc(m.merchant.toLowerCase().replace(/(^|[\s])\S/g,c=>c.toUpperCase()))},
+  {h:'Category', v:m=>m.category, f:m=>`<span class="pill">${esc(m.category)}</span>`},
+  {h:'Visits', v:m=>m.count, num:true},
+  {h:'Total', v:m=>m.total, f:m=>usd(m.total,2), num:true},
+], D.top_merchants, 'No data yet.');
+
+const txCols = [
+  {h:'Date', v:t=>t.date},
+  {h:'Merchant', v:t=>t.merchant, f:t=>esc(t.merchant)+(t.status==='pending'?' <span class="muted">(pending)</span>':'')},
+  {h:'Category', v:t=>t.category, f:t=>`<span class="pill">${esc(t.category)}</span>`},
+  {h:'Account', v:t=>t.account},
+  {h:'Amount', v:t=>t.amount, f:t=>`<span class="${t.amount>0?'in':''}">${usd(t.amount,2)}</span>`, num:true},
+];
+const drawTx = () => { const q = document.getElementById('q').value.toLowerCase();
+  table('txns', txCols, D.transactions.filter(t=>!q || (t.merchant+t.category+t.account).toLowerCase().includes(q)), 'No matching transactions.'); };
+document.getElementById('q').addEventListener('input', drawTx); drawTx();
+</script>
+</body>
+</html>

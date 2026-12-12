@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.demo/
+out/
+*.pem
+.env
+.env.*
+imports/*.pdf
+imports/*:Zone.Identifier

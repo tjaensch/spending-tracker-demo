@@ -1,0 +1,35 @@
+[
+ {
+  "as_of": "2026-12-12",
+  "available": 7990.17,
+  "id": "acc_demo_chk",
+  "institution": "Maple Federal Bank",
+  "last_four": "4821",
+  "ledger": 7990.17,
+  "name": "Everyday Checking",
+  "subtype": "checking",
+  "type": "depository"
+ },
+ {
+  "as_of": "2026-12-12",
+  "available": 12431.64,
+  "id": "acc_demo_sav",
+  "institution": "Maple Federal Bank",
+  "last_four": "7733",
+  "ledger": 12431.64,
+  "name": "Rainy Day Savings",
+  "subtype": "savings",
+  "type": "depository"
+ },
+ {
+  "as_of": "2026-12-12",
+  "available": 1868.48,
+  "id": "acc_demo_cc",
+  "institution": "Maple Federal Bank",
+  "last_four": "9013",
+  "ledger": 6131.52,
+  "name": "Rewards Visa",
+  "subtype": "credit_card",
+  "type": "credit"
+ }
+]
