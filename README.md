@@ -6,7 +6,7 @@ A free, self-hosted spending tracker that runs entirely on GitHub Actions. Every
 
 ![Dashboard overview](docs/images/dashboard-overview.png)
 
-**[Open the live demo dashboard](https://tjaensch.github.io/spending-tracker-demo/dashboard.html)** (one self-contained HTML file, no external requests).
+**Open [`docs/dashboard.html`](docs/dashboard.html) after cloning** for the full interactive dashboard (one self-contained HTML file, no external requests), or see the screenshots below.
 
 ## How it works
 
@@ -24,7 +24,7 @@ The design rule: **code owns every number, the model owns judgment and wording.*
 | Output | Where |
 |---|---|
 | Tables + pie chart (renders on GitHub) | [reports/latest.md](reports/latest.md) |
-| Interactive dashboard | `./scripts/open-dashboard.sh` downloads the newest run's artifact; [live demo](https://tjaensch.github.io/spending-tracker-demo/dashboard.html) |
+| Interactive dashboard | `./scripts/open-dashboard.sh` downloads the newest run's artifact; the synthetic one is [docs/dashboard.html](docs/dashboard.html) |
 | History, one transaction per line (diff friendly) | `data/transactions.json` |
 | Weekly email digest | Fridays ~7pm Eastern |
 | Fix a category | add `"MERCHANT KEY": "Category"` to `data/overrides.json` |
@@ -100,7 +100,7 @@ templates/          dashboard.html (+ vendored Chart.js 4.4.7, MIT, inlined into
 scripts/            plaid_link.py, connect.html, open-dashboard.sh, ask.sh, screenshots.py
 .github/workflows/  weekly-refresh.yml (the pipeline), tests.yml (CI)
 data/ reports/      synthetic demo output, committed the same way a real run would be
-docs/               screenshots (regenerate with scripts/screenshots.py) and the live demo page
+docs/               screenshots (regenerate with scripts/screenshots.py) and the synthetic dashboard.html
 ```
 
 Regenerate the committed demo output and screenshots: `python -m tracker demo --dir .` and `python scripts/screenshots.py` (needs `pip install playwright` and Google Chrome).
