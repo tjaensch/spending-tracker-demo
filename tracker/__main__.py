@@ -4,68 +4,11 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import tempfile
 from datetime import date
 from pathlib import Path
 
-from . import actions as actions_mod, analysis, categorize, pace as pace_mod, reconcile, csv_import, facts, insights, plaid, report, statement_import, store, teller
+from . import actions as actions_mod, analysis, categorize, pace as pace_mod, reconcile, csv_import, facts, insights, plaid, report, statement_import, store
 from .config import ROOT, data_dir, out_dir, reports_dir
-
-
-def _cert_paths(tmp: Path) -> tuple[str, str] | None:
-    cert, key = os.environ.get("TELLER_CERT"), os.environ.get("TELLER_KEY")
-    if cert and key:
-        c, k = tmp / "cert.pem", tmp / "key.pem"
-        c.write_text(cert)
-        k.write_text(key)
-        k.chmod(0o600)
-        return str(c), str(k)
-    if os.environ.get("TELLER_CERT_FILE") and os.environ.get("TELLER_KEY_FILE"):
-        return os.environ["TELLER_CERT_FILE"], os.environ["TELLER_KEY_FILE"]
-    return None
-
-
-def fetch(txns: list[dict], accounts: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
-    tokens = [t.strip() for t in os.environ.get("TELLER_ACCESS_TOKENS", "").split(",") if t.strip()]
-    errors: list[str] = []
-    if not tokens:
-        print("[fetch] TELLER_ACCESS_TOKENS not set; skipping fetch")
-        return txns, accounts, errors
-    with tempfile.TemporaryDirectory() as tmp:
-        client = teller.TellerClient(_cert_paths(Path(tmp)))
-        acct_by_id = {a["id"]: a for a in accounts}
-        for token in tokens:
-            try:
-                remote_accounts = client.accounts(token)
-            except Exception as e:  # noqa: BLE001 - report and keep going with other enrollments
-                errors.append(f"accounts: {e}")
-                continue
-            for acct in remote_accounts:
-                if acct.get("status") == "closed":
-                    continue
-                try:
-                    start = teller.sync_window(txns, acct["id"])
-                    raw = client.transactions(token, acct["id"], start)
-                except Exception as e:  # noqa: BLE001
-                    errors.append(f"transactions {acct.get('name')}: {e}")
-                    continue
-                bal = client.balances(token, acct["id"]) or {}
-                acct_by_id[acct["id"]] = {
-                    "id": acct["id"],
-                    "name": acct.get("name"),
-                    "type": acct.get("type"),
-                    "subtype": acct.get("subtype"),
-                    "last_four": acct.get("last_four"),
-                    "institution": (acct.get("institution") or {}).get("name"),
-                    "ledger": bal.get("ledger"),
-                    "available": bal.get("available"),
-                    "as_of": date.today().isoformat(),
-                }
-                # Replace the whole sync window so pending->posted changes don't leave duplicates.
-                txns = [t for t in txns if t["account_id"] != acct["id"] or (start and t["date"] < start.isoformat())]
-                txns += [teller.normalize(r, acct) for r in raw]
-                print(f"[fetch] {acct.get('name')} ••{acct.get('last_four')}: {len(raw)} transactions")
-    return txns, sorted(acct_by_id.values(), key=lambda a: a["name"] or ""), errors
 
 
 def fetch_plaid(txns: list[dict], accounts: list[dict], ddir: Path) -> tuple[list[dict], list[dict], list[str]]:
@@ -144,10 +87,7 @@ def cmd_run(args) -> int:
     accounts = store.load(ddir / "accounts.json", [])
     errors: list[str] = []
     if not args.no_fetch:
-        txns, accounts, errors = fetch(txns, accounts)
-    if not args.no_fetch:
-        txns, accounts, perr = fetch_plaid(txns, accounts, ddir)
-        errors += perr
+        txns, accounts, errors = fetch_plaid(txns, accounts, ddir)
     txns, accounts, _ = csv_import.merge(Path(os.environ.get("TRACKER_IMPORTS_DIR", ROOT / "imports")), txns, accounts)
     # Statement rows fill gaps in the live feed; recomputed each run so a later Plaid backfill replaces them.
     txns = [t for t in txns if t.get("source") != "statement"]

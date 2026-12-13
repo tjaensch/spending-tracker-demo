@@ -68,7 +68,7 @@ def normalize(raw: dict, account: dict) -> dict:
         "amount": -float(raw["amount"]),
         "description": desc,
         "counterparty": raw.get("merchant_name"),
-        "teller_category": (pfc.get("detailed") or pfc.get("primary") or "").lower() or None,
+        "bank_category": (pfc.get("detailed") or pfc.get("primary") or "").lower() or None,
         "type": "transfer" if (pfc.get("primary") or "") in ("TRANSFER_IN", "TRANSFER_OUT", "LOAN_PAYMENTS") else None,
         "status": "pending" if raw.get("pending") else "posted",
         "confidence": pfc.get("confidence_level"),

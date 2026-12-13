@@ -104,9 +104,6 @@ jobs:
           PLAID_CLIENT_ID: ${{ secrets.PLAID_CLIENT_ID }}
           PLAID_SECRET: ${{ secrets.PLAID_SECRET }}
           PLAID_ACCESS_TOKENS: ${{ secrets.PLAID_ACCESS_TOKENS }}
-          TELLER_ACCESS_TOKENS: ${{ secrets.TELLER_ACCESS_TOKENS }}
-          TELLER_CERT: ${{ secrets.TELLER_CERT }}
-          TELLER_KEY: ${{ secrets.TELLER_KEY }}
           NO_FETCH: ${{ inputs.no_fetch }}
         run: |
           if [ "$NO_FETCH" = "true" ]; then python -m tracker run --no-fetch; else python -m tracker run; fi

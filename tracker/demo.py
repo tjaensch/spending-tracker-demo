@@ -145,7 +145,7 @@ def build(today: date) -> tuple[list[dict], list[dict], dict]:
             "id": f"txn_demo_{len(txns) + 1:05d}", "account_id": account["id"],
             "account": f'{account["name"]} ••{account["last_four"]}', "date": day.isoformat(),
             "amount": amount, "description": desc, "counterparty": cp,
-            "teller_category": hint or "general", "type": typ, "status": "posted",
+            "bank_category": hint or "general", "type": typ, "status": "posted",
         })
         if typ not in {"payment", "transfer", "fee"}:
             cache[categorize.merchant_key(desc, cp)] = cat

@@ -52,7 +52,7 @@ def tier(category: str) -> str:
 REVIEW = "Needs review"  # spending we could not classify with certainty; shown in its own report section
 
 # Used only when the LLM is unavailable.
-TELLER_CATEGORY_FALLBACK = {
+BANK_CATEGORY_FALLBACK = {
     "accommodation": "Travel",
     "advertising": "Other",
     "bar": "Bars & Alcohol",
@@ -84,7 +84,7 @@ TELLER_CATEGORY_FALLBACK = {
 }
 
 # Plaid personal_finance_category.primary (lowercased) -> our categories; fallback only.
-TELLER_CATEGORY_FALLBACK.update({
+BANK_CATEGORY_FALLBACK.update({
     "income": "Income",
     "transfer_in": "Transfers",
     "transfer_out": "Transfers",
@@ -143,11 +143,11 @@ def fallback_category(hint: str | None) -> str:
     h = (hint or "").lower()
     if h in PLAID_DETAILED:
         return PLAID_DETAILED[h]
-    if h in TELLER_CATEGORY_FALLBACK:
-        return TELLER_CATEGORY_FALLBACK[h]
+    if h in BANK_CATEGORY_FALLBACK:
+        return BANK_CATEGORY_FALLBACK[h]
     for p in PLAID_PRIMARIES:
         if h.startswith(p + "_"):
-            return TELLER_CATEGORY_FALLBACK[p]
+            return BANK_CATEGORY_FALLBACK[p]
     return "Other"
 
 

@@ -1,6 +1,6 @@
 from datetime import date
 
-from tracker import analysis, categorize, demo, teller
+from tracker import analysis, categorize, demo
 
 
 def _tx(i, day, amount, merchant, category="Dining & Coffee"):
@@ -11,12 +11,6 @@ def _tx(i, day, amount, merchant, category="Dining & Coffee"):
 def test_merchant_key_strips_noise():
     assert categorize.merchant_key("PURCHASE AUTHORIZED ON 12/01 STARBUCKS STORE #8821 NEW YORK NY", None).startswith("STARBUCKS STORE")
     assert categorize.merchant_key("TRADER JOES #12 NY", "Trader Joe's") == "TRADER JOE'S"
-
-
-def test_credit_card_sign_is_flipped():
-    raw = {"id": "t", "account_id": "a", "amount": "42.50", "date": "2026-01-01", "description": "X", "details": {}}
-    assert teller.normalize(raw, {"type": "credit"})["amount"] == -42.5
-    assert teller.normalize({**raw, "amount": "-42.50"}, {"type": "depository"})["amount"] == -42.5
 
 
 def test_duplicate_and_spike_detected():
@@ -42,8 +36,8 @@ def test_llm_categories_are_cached_and_validated(monkeypatch):
     monkeypatch.setattr(categorize.llm, "available", lambda: True)
     monkeypatch.setattr(categorize.llm, "chat_json",
                         lambda *a, **k: {"categories": {"CAFE": "Dining & Coffee", "WEIRD": "Not A Category"}})
-    txns = [{"id": "1", "account_id": "a", "date": "2026-06-01", "status": "posted", "description": "CAFE", "counterparty": None, "amount": -5, "type": "card_payment", "teller_category": "general"},
-            {"id": "2", "account_id": "a", "date": "2026-06-01", "status": "posted", "description": "WEIRD", "counterparty": None, "amount": -5, "type": "card_payment", "teller_category": "dining"}]
+    txns = [{"id": "1", "account_id": "a", "date": "2026-06-01", "status": "posted", "description": "CAFE", "counterparty": None, "amount": -5, "type": "card_payment", "bank_category": "general"},
+            {"id": "2", "account_id": "a", "date": "2026-06-01", "status": "posted", "description": "WEIRD", "counterparty": None, "amount": -5, "type": "card_payment", "bank_category": "dining"}]
     cache: dict = {}
     txns = categorize.apply(txns, cache, {})
     assert cache == {"CAFE": "Dining & Coffee"}
@@ -138,11 +132,11 @@ def test_copilot_reply_json_extraction():
 
 
 def test_untrusted_bank_name_and_pending_dedupe():
-    base = {"account_id": "a", "teller_category": "transportation_gas", "type": None}
+    base = {"account_id": "a", "bank_category": "transportation_gas", "type": None}
     txns = [
         {**base, "id": "1", "date": "2026-10-27", "amount": -161.12, "description": "VENUS ON THE HALF SHELL", "counterparty": "Shell", "status": "posted"},
         {**base, "id": "2", "date": "2026-11-27", "amount": -6.46, "description": "JEAN COUTU 0285", "counterparty": "Jean Coutu", "status": "pending"},
-        {**base, "id": "3", "date": "2026-11-28", "amount": -6.46, "description": "JEAN COUTU 0285 MONTREAL QC", "counterparty": "Jean Coutu", "status": "posted", "teller_category": "medical_pharmacies_and_supplements"},
+        {**base, "id": "3", "date": "2026-11-28", "amount": -6.46, "description": "JEAN COUTU 0285 MONTREAL QC", "counterparty": "Jean Coutu", "status": "posted", "bank_category": "medical_pharmacies_and_supplements"},
         {**base, "id": "4", "date": "2026-11-20", "amount": -580.0, "description": "CS* BRIGHT STEPS COURSEPAY.CME", "counterparty": "Coursera", "status": "posted"},
     ]
     out = categorize.apply(txns, {}, {})
@@ -159,7 +153,7 @@ def test_processor_prefix_is_stripped():
 
 
 def test_confident_bank_category_overrides_llm_review():
-    t = {"merchant_key": "COSTCO", "name_mismatch": False, "confidence": "VERY_HIGH", "teller_category": "food_and_drink_groceries", "type": None}
+    t = {"merchant_key": "COSTCO", "name_mismatch": False, "confidence": "VERY_HIGH", "bank_category": "food_and_drink_groceries", "type": None}
     assert categorize.resolve(t, {"COSTCO": "Needs review"}, {}) == "Groceries"
     assert categorize.resolve({**t, "confidence": "LOW"}, {"COSTCO": "Needs review"}, {}) == "Needs review"
 

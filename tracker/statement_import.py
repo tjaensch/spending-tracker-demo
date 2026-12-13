@@ -79,7 +79,7 @@ def to_transactions(parsed: dict, account: dict) -> list[dict]:
             "id": tid, "account_id": account["id"],
             "account": f'{account.get("name", "Card")} ••{account.get("last_four", "")}',
             "date": r["date"], "amount": amount, "description": r["description"], "counterparty": None,
-            "teller_category": None, "type": "transfer" if is_payment else None, "status": "posted", "source": "statement",
+            "bank_category": None, "type": "transfer" if is_payment else None, "status": "posted", "source": "statement",
         })
     return out
 

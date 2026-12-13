@@ -85,13 +85,13 @@ def resolve(t: dict, cache: dict, overrides: dict) -> str:
         return rule
     if key in cache:
         if cache[key] == REVIEW and not t.get("name_mismatch") and t.get("confidence") in ("HIGH", "VERY_HIGH"):
-            fb = fallback_category(t.get("teller_category"))
+            fb = fallback_category(t.get("bank_category"))
             if fb != "Other":
                 return fb
         return cache[key]
     if t.get("name_mismatch"):
         return REVIEW
-    return fallback_category(t.get("teller_category"))
+    return fallback_category(t.get("bank_category"))
 
 
 SYSTEM = (
@@ -129,7 +129,7 @@ def categorize_new(txns: list[dict], cache: dict, overrides: dict) -> int:
             {
                 "key": k,
                 "example_description": t["description"][:80],
-                "bank_category_hint": None if t.get("name_mismatch") else t.get("teller_category"),
+                "bank_category_hint": None if t.get("name_mismatch") else t.get("bank_category"),
                 "type": t.get("type"),
                 "direction": "in" if t["amount"] > 0 else "out",
                 "example_amount": abs(round(t["amount"], 2)),

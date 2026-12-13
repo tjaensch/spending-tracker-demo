@@ -96,7 +96,7 @@ def parse_file(path: Path) -> tuple[dict, list[dict]]:
                 "amount": amount,
                 "description": desc,
                 "counterparty": None,
-                "teller_category": None,
+                "bank_category": None,
                 "type": "transfer" if _TRANSFER.search(desc) else None,
                 "status": "posted",
             }

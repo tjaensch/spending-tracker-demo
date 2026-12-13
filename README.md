@@ -12,7 +12,7 @@ A free, self-hosted spending tracker that runs entirely on GitHub Actions. Every
 
 ```
 GitHub Actions (Friday cron + on-demand)
-  ├─ Plaid / Teller / CSV export ──► transactions + balances
+  ├─ Plaid / CSV export ──► transactions + balances
   ├─ Copilot CLI (your subscription) ──► merchant categories + "possibly unnecessary" review
   ├─ Python ──► unusual charges, category spikes, duplicates, fees, subscriptions, month-so-far forecast
   ├─ Integrity checks ──► card payments match checking, balances reconcile day to day
@@ -73,7 +73,7 @@ Without an LLM configured the demo uses a **scripted stand-in** for the AI revie
 3. Pick a transaction source:
    - **Plaid** (free Trial plan, up to 10 linked logins, US): `python3 scripts/plaid_link.py`, then set `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ACCESS_TOKENS`. Uses `/transactions/sync` with the cursor kept in `data/plaid_cursors.json`.
    - **CSV export** (free): save bank exports as `imports/<account name>.csv`. Supported layouts: checking/savings (`Date,Description,Amount,Running Bal.`) and credit card (`Posted Date,Reference Number,Payee,Address,Amount`). Overlapping files are de-duplicated.
-   - **Teller** (optional): `scripts/connect.html` produces the access token; set `TELLER_ACCESS_TOKENS`, `TELLER_CERT`, `TELLER_KEY`.
+   - Teller's API was withdrawn in 2026 and is no longer supported; use Plaid or the CSV route.
 4. Enable AI via your Copilot subscription: create a fine-grained token with **Account permissions → Copilot Requests: Read-only** and `gh secret set COPILOT_GITHUB_TOKEN`. Locally: `USE_COPILOT_CLI=1 python -m tracker run`. Without it the run falls back to the bank's own categories.
 5. Optional email: `GMAIL_USER` + `GMAIL_APP_PASSWORD` secrets (a Gmail app password); `DIGEST_TO` overrides the recipient (default: the sending address). Without them the digest is posted as an issue.
 6. Turn on the schedule: add the repository variable `ENABLE_SCHEDULE=true` (Settings → Secrets and variables → Actions → Variables), or run **Weekly refresh** manually.
@@ -97,7 +97,7 @@ gh workflow run weekly-refresh.yml --repo <you>/<your-private-repo>
 tracker/            fetch, categorize, analysis, facts, pace, insights, actions, digest, reports
 tracker/demo.py     the synthetic persona, scripted review and demo seeding
 templates/          dashboard.html (+ vendored Chart.js 4.4.7, MIT, inlined into the output)
-scripts/            plaid_link.py, connect.html, open-dashboard.sh, ask.sh, screenshots.py
+scripts/            plaid_link.py, open-dashboard.sh, ask.sh, screenshots.py
 .github/workflows/  weekly-refresh.yml (the pipeline), tests.yml (CI)
 data/ reports/      synthetic demo output, committed the same way a real run would be
 docs/               screenshots (regenerate with scripts/screenshots.py) and the synthetic dashboard.html
